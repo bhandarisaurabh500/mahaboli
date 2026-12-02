@@ -1,0 +1,79 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { notify } from '../../lib/notify';
+import { Button, Card, SectionTitle } from '../../components/ui';
+import { DIALECTS } from '../../lib/data';
+import { useStore } from '../../lib/store';
+import { colors } from '../../lib/theme';
+
+export default function About() {
+  const { entries } = useStore();
+
+  const exportData = async () => {
+    if (entries.length === 0) {
+      notify('नोंदी नाहीत', 'निर्यात करण्यासाठी आधी काही नोंदी करा.');
+      return;
+    }
+    const json = JSON.stringify(
+      entries.map(({ audioUri, ...rest }) => ({ ...rest, hasAudio: !!audioUri })),
+      null,
+      2,
+    );
+    try {
+      if (Platform.OS === 'web') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mahaboli-nondi.json';
+        a.click();
+        return;
+      }
+      const file = new File(Paths.cache, 'mahaboli-nondi.json');
+      if (file.exists) file.delete();
+      file.create();
+      await file.write(json);
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'महाबोली नोंदी' });
+    } catch {
+      notify('त्रुटी', 'निर्यात करता आली नाही.');
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={s.page}>
+      <Card>
+        <Text style={s.title}>महाबोली विषयी</Text>
+        <Text style={s.p}>
+          महाराष्ट्रात "दर बारा कोसांवर भाषा बदलते" असे म्हणतात. वऱ्हाडी, अहिराणी, मालवणी, झाडीबोली, आगरी अशा
+          अनेक बोली आज हळूहळू लोप पावत आहेत. महाबोली हा या बोलींचे शब्द, म्हणी, गाणी आणि उच्चार लोकसहभागातून
+          जतन करण्याचा उपक्रम आहे.
+        </Text>
+      </Card>
+
+      <SectionTitle>उद्दिष्टे</SectionTitle>
+      <Card>
+        <Text style={s.li}>📜 जतन — बोलींतील शब्द व उच्चार कायमस्वरूपी नोंदवणे</Text>
+        <Text style={s.li}>🗂 संकलन — प्रदेशानुसार बोलींचा शब्दकोश तयार करणे</Text>
+        <Text style={s.li}>🔁 भाषांतर — बोली ⇄ प्रमाण मराठी ⇄ इंग्रजी</Text>
+      </Card>
+
+      <SectionTitle>समाविष्ट बोली</SectionTitle>
+      <Card>
+        <Text style={s.p}>{DIALECTS.join(' · ')} आणि इतर.</Text>
+      </Card>
+
+      <SectionTitle>डेटा</SectionTitle>
+      <Card>
+        <Text style={s.p}>या फोनवर {entries.length} नोंदी जतन आहेत. त्या JSON फाईल म्हणून शेअर करू शकता.</Text>
+        <Button title="📤 नोंदी निर्यात करा" variant="outline" onPress={exportData} style={{ marginTop: 12 }} />
+      </Card>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  title: { fontSize: 20, fontWeight: '800', color: colors.primary, marginBottom: 8 },
+  p: { fontSize: 15, color: colors.text, lineHeight: 23 },
+  li: { fontSize: 15, color: colors.text, lineHeight: 24, marginBottom: 6 },
+});

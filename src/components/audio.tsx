@@ -1,0 +1,142 @@
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+  useAudioRecorder,
+  useAudioRecorderState,
+} from 'expo-audio';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { notify as alertMsg, persistableAudioUri } from '../lib/notify';
+import { colors, radius } from '../lib/theme';
+
+function fmt(ms: number) {
+  const t = Math.floor(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+export function AudioRecorderBox({ uri, onChange }: { uri?: string; onChange: (uri?: string) => void }) {
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
+  const state = useAudioRecorderState(recorder, 250);
+  const [busy, setBusy] = useState(false);
+
+  const start = async () => {
+    setBusy(true);
+    try {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        alertMsg('परवानगी हवी', 'आवाज रेकॉर्ड करण्यासाठी मायक्रोफोनची परवानगी द्या.');
+        return;
+      }
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch (e) {
+      alertMsg('त्रुटी', 'रेकॉर्डिंग सुरू करता आले नाही.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stop = async () => {
+    await recorder.stop();
+    await setAudioModeAsync({ allowsRecording: false });
+    if (!recorder.uri) return onChange(undefined);
+    try {
+      onChange(await persistableAudioUri(recorder.uri));
+    } catch {
+      onChange(recorder.uri);
+    }
+  };
+
+  if (state.isRecording) {
+    return (
+      <View style={s.box}>
+        <View style={s.row}>
+          <View style={s.dot} />
+          <Text style={s.recText}>रेकॉर्डिंग चालू… {fmt(state.durationMillis)}</Text>
+        </View>
+        <Pressable style={[s.bigBtn, { backgroundColor: colors.danger }]} onPress={stop}>
+          <Text style={s.bigBtnText}>■ थांबवा</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (uri) {
+    return (
+      <View style={s.box}>
+        <AudioPlayButton uri={uri} />
+        <Pressable onPress={() => onChange(undefined)} style={{ marginTop: 10 }}>
+          <Text style={s.link}>✕ काढून टाका आणि पुन्हा रेकॉर्ड करा</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.box}>
+      <Pressable style={[s.bigBtn, busy && { opacity: 0.6 }]} onPress={start} disabled={busy}>
+        <Text style={s.bigBtnText}>🎙 आवाज रेकॉर्ड करा</Text>
+      </Pressable>
+      <Text style={s.hint}>बोलीतील उच्चार तुमच्या आवाजात नोंदवा — हे जतनासाठी खूप मोलाचे आहे.</Text>
+    </View>
+  );
+}
+
+export function AudioPlayButton({ uri }: { uri: string }) {
+  const player = useAudioPlayer({ uri });
+  const status = useAudioPlayerStatus(player);
+
+  const toggle = () => {
+    if (status.playing) {
+      player.pause();
+    } else {
+      if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration - 0.05)) {
+        player.seekTo(0);
+      }
+      player.play();
+    }
+  };
+
+  return (
+    <Pressable style={s.play} onPress={toggle}>
+      <Text style={s.playIcon}>{status.playing ? '❚❚' : '▶'}</Text>
+      <Text style={s.playText}>
+        {status.playing ? 'ऐकत आहात' : 'ऐका'} · {fmt(status.currentTime * 1000)}
+        {status.duration ? ` / ${fmt(status.duration * 1000)}` : ''}
+      </Text>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  box: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.primary,
+    borderRadius: radius.md,
+    padding: 14,
+    backgroundColor: colors.primarySoft,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger, marginRight: 8 },
+  recText: { fontSize: 16, color: colors.text, fontWeight: '600' },
+  bigBtn: { backgroundColor: colors.primary, borderRadius: radius.sm, paddingVertical: 14, alignItems: 'center' },
+  bigBtnText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  hint: { marginTop: 10, color: colors.muted, fontSize: 13, lineHeight: 19 },
+  link: { color: colors.danger, fontSize: 14 },
+  play: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.accent,
+    borderRadius: radius.pill,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    alignSelf: 'flex-start',
+  },
+  playIcon: { color: colors.white, fontSize: 16, marginRight: 10, fontWeight: '700' },
+  playText: { color: colors.white, fontSize: 15, fontWeight: '600' },
+});
