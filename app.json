@@ -48,7 +48,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFF8F0"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "mahaboli",
     "experiments": {

@@ -1,13 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EntryCard } from '../../components/EntryCard';
 import { SectionTitle } from '../../components/ui';
 import { useStore } from '../../lib/store';
-import { colors, radius } from '../../lib/theme';
+import { colors, page, radius, TOUCH } from '../../lib/theme';
 
 export default function Home() {
-  const { entries } = useStore();
+  const { entries, loaded } = useStore();
 
   const stats = useMemo(
     () => ({
@@ -19,17 +20,20 @@ export default function Home() {
   );
 
   return (
-    <ScrollView contentContainerStyle={s.page}>
+    <ScrollView contentContainerStyle={page}>
       <View style={s.hero}>
-        <Text style={s.heroTitle}>महाबोली</Text>
+        <Text style={s.heroTitle} accessibilityRole="header">
+          महाबोली
+        </Text>
         <Text style={s.heroSub}>महाराष्ट्रातील बोलींचे जतन, संकलन व भाषांतर</Text>
         <Text style={s.heroBody}>
           प्रत्येक गावाची बोली वेगळी, प्रत्येक शब्दामागे एक संस्कृती. तुमच्या आजी-आजोबांचे शब्द, म्हणी, ओव्या
           इथे नोंदवा — पुढच्या पिढीसाठी जतन करूया.
         </Text>
         <Link href="/contribute" asChild>
-          <Pressable style={s.cta}>
-            <Text style={s.ctaText}>✍️ आता योगदान द्या</Text>
+          <Pressable style={s.cta} accessibilityRole="link">
+            <Ionicons name="create-outline" size={20} color={colors.primary} />
+            <Text style={s.ctaText}>आता योगदान द्या</Text>
           </Pressable>
         </Link>
       </View>
@@ -46,7 +50,9 @@ export default function Home() {
       <Step n="३" title="आवाज नोंदवा" body="उच्चार तुमच्या आवाजात रेकॉर्ड करा (ऐच्छिक)." />
 
       <SectionTitle>अलीकडील नोंदी</SectionTitle>
-      {entries.length === 0 ? (
+      {!loaded ? (
+        <Text style={s.empty}>नोंदी लोड होत आहेत…</Text>
+      ) : entries.length === 0 ? (
         <Text style={s.empty}>अजून एकही नोंद नाही. पहिली नोंद तुमचीच असू द्या!</Text>
       ) : (
         entries.slice(0, 5).map((e) => <EntryCard key={e.id} entry={e} />)
@@ -77,13 +83,21 @@ function Step({ n, title, body }: { n: string; title: string; body: string }) {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
   hero: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 22 },
-  heroTitle: { color: colors.white, fontSize: 34, fontWeight: '800' },
-  heroSub: { color: '#FFE4CF', fontSize: 15, marginTop: 4, fontWeight: '600' },
-  heroBody: { color: colors.white, fontSize: 15, lineHeight: 23, marginTop: 14 },
-  cta: { backgroundColor: colors.white, borderRadius: radius.sm, paddingVertical: 13, alignItems: 'center', marginTop: 18 },
-  ctaText: { color: colors.primary, fontSize: 16, fontWeight: '800' },
+  heroTitle: { color: colors.white, fontSize: 34, lineHeight: 50, fontWeight: '800' },
+  heroSub: { color: colors.white, fontSize: 16, lineHeight: 24, marginTop: 2, fontWeight: '600' },
+  heroBody: { color: colors.white, fontSize: 16, lineHeight: 25, marginTop: 14 },
+  cta: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+    borderRadius: radius.sm,
+    minHeight: TOUCH + 4,
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  ctaText: { color: colors.primary, fontSize: 17, lineHeight: 26, fontWeight: '800' },
   stats: { flexDirection: 'row', marginTop: 14, gap: 10 },
   stat: {
     flex: 1,
@@ -95,7 +109,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   statN: { fontSize: 24, fontWeight: '800', color: colors.primary },
-  statL: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  statL: { fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 2 },
   step: {
     flexDirection: 'row',
     backgroundColor: colors.card,
@@ -119,7 +133,7 @@ const s = StyleSheet.create({
     marginRight: 12,
     overflow: 'hidden',
   },
-  stepT: { fontSize: 16, fontWeight: '700', color: colors.text },
-  stepB: { fontSize: 14, color: colors.muted, marginTop: 2 },
-  empty: { color: colors.muted, fontSize: 15, textAlign: 'center', paddingVertical: 20 },
+  stepT: { fontSize: 17, lineHeight: 26, fontWeight: '700', color: colors.text },
+  stepB: { fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 2 },
+  empty: { color: colors.muted, fontSize: 16, lineHeight: 24, textAlign: 'center', paddingVertical: 20 },
 });

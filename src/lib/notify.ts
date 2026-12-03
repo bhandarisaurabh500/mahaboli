@@ -9,7 +9,10 @@ export function notify(title: string, message?: string) {
   }
 }
 
-/** Yes/No confirm that works on web and native. */
+/**
+ * Yes/No question that works on web and native.
+ * The browser's confirm() only shows OK/Cancel, so on web the Marathi choices are spelled out in the text.
+ */
 export function confirmAsk(
   title: string,
   message: string,
@@ -18,24 +21,19 @@ export function confirmAsk(
   destructive = false,
 ): Promise<boolean> {
   if (Platform.OS === 'web') {
-    return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+    return Promise.resolve(
+      window.confirm(`${title}\n\n${message}\n\nOK = ${okText}\nCancel = ${cancelText}`),
+    );
   }
   return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: cancelText, style: 'cancel', onPress: () => resolve(false) },
-      { text: okText, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
-    ]),
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: cancelText, style: 'cancel', onPress: () => resolve(false) },
+        { text: okText, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
   );
-}
-
-/** On web, recorder gives a blob: URL that dies on reload — turn it into a data URL we can store. */
-export async function persistableAudioUri(uri: string): Promise<string> {
-  if (Platform.OS !== 'web' || !uri.startsWith('blob:')) return uri;
-  const blob = await (await fetch(uri)).blob();
-  return await new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = reject;
-    r.readAsDataURL(blob);
-  });
 }

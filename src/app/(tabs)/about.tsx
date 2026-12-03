@@ -1,11 +1,17 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
-import { notify } from '../../lib/notify';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, SectionTitle } from '../../components/ui';
 import { DIALECTS } from '../../lib/data';
+import { notify } from '../../lib/notify';
 import { useStore } from '../../lib/store';
-import { colors } from '../../lib/theme';
+import { colors, page } from '../../lib/theme';
+
+const GOALS = [
+  ['जतन', 'बोलींतील शब्द व उच्चार कायमस्वरूपी नोंदवणे'],
+  ['संकलन', 'प्रदेशानुसार बोलींचा शब्दकोश तयार करणे'],
+  ['भाषांतर', 'बोली, प्रमाण मराठी आणि इंग्रजी यांच्यातील दुवा'],
+];
 
 export default function About() {
   const { entries } = useStore();
@@ -15,8 +21,14 @@ export default function About() {
       notify('नोंदी नाहीत', 'निर्यात करण्यासाठी आधी काही नोंदी करा.');
       return;
     }
+    // On web the recording is a self-contained data: URL, so it goes into the file and nothing is lost.
+    // On a phone it is a file on the device, which a JSON file cannot carry.
     const json = JSON.stringify(
-      entries.map(({ audioUri, ...rest }) => ({ ...rest, hasAudio: !!audioUri })),
+      entries.map(({ audioUri, ...rest }) => ({
+        ...rest,
+        hasAudio: !!audioUri,
+        ...(audioUri?.startsWith('data:') ? { audio: audioUri } : {}),
+      })),
       null,
       2,
     );
@@ -41,9 +53,11 @@ export default function About() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.page}>
+    <ScrollView contentContainerStyle={page}>
       <Card>
-        <Text style={s.title}>महाबोली विषयी</Text>
+        <Text style={s.title} accessibilityRole="header">
+          महाबोली विषयी
+        </Text>
         <Text style={s.p}>
           महाराष्ट्रात "दर बारा कोसांवर भाषा बदलते" असे म्हणतात. वऱ्हाडी, अहिराणी, मालवणी, झाडीबोली, आगरी अशा
           अनेक बोली आज हळूहळू लोप पावत आहेत. महाबोली हा या बोलींचे शब्द, म्हणी, गाणी आणि उच्चार लोकसहभागातून
@@ -53,28 +67,35 @@ export default function About() {
 
       <SectionTitle>उद्दिष्टे</SectionTitle>
       <Card>
-        <Text style={s.li}>📜 जतन — बोलींतील शब्द व उच्चार कायमस्वरूपी नोंदवणे</Text>
-        <Text style={s.li}>🗂 संकलन — प्रदेशानुसार बोलींचा शब्दकोश तयार करणे</Text>
-        <Text style={s.li}>🔁 भाषांतर — बोली ⇄ प्रमाण मराठी ⇄ इंग्रजी</Text>
+        {GOALS.map(([k, v], i) => (
+          <View key={k} style={[s.goal, i > 0 && s.goalGap]}>
+            <Text style={s.goalK}>{k}</Text>
+            <Text style={s.p}>{v}</Text>
+          </View>
+        ))}
       </Card>
 
       <SectionTitle>समाविष्ट बोली</SectionTitle>
       <Card>
-        <Text style={s.p}>{DIALECTS.join(' · ')} आणि इतर.</Text>
+        <Text style={s.p}>{DIALECTS.join(', ')} आणि इतर.</Text>
       </Card>
 
-      <SectionTitle>डेटा</SectionTitle>
+      <SectionTitle>तुमचा डेटा</SectionTitle>
       <Card>
-        <Text style={s.p}>या फोनवर {entries.length} नोंदी जतन आहेत. त्या JSON फाईल म्हणून शेअर करू शकता.</Text>
-        <Button title="📤 नोंदी निर्यात करा" variant="outline" onPress={exportData} style={{ marginTop: 12 }} />
+        <Text style={s.p}>
+          {Platform.OS === 'web' ? 'या ब्राउझरमध्ये' : 'या फोनवर'} {entries.length} नोंदी जतन आहेत. त्या फक्त इथेच
+          राहतात, कुठेही पाठवल्या जात नाहीत. सुरक्षित ठेवण्यासाठी JSON फाईल म्हणून निर्यात करा.
+        </Text>
+        <Button title="नोंदी निर्यात करा" variant="outline" onPress={exportData} style={{ marginTop: 12 }} />
       </Card>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  title: { fontSize: 20, fontWeight: '800', color: colors.primary, marginBottom: 8 },
-  p: { fontSize: 15, color: colors.text, lineHeight: 23 },
-  li: { fontSize: 15, color: colors.text, lineHeight: 24, marginBottom: 6 },
+  title: { fontSize: 21, lineHeight: 31, fontWeight: '800', color: colors.primary, marginBottom: 8 },
+  p: { fontSize: 16, color: colors.text, lineHeight: 25 },
+  goal: {},
+  goalGap: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  goalK: { fontSize: 16, lineHeight: 24, fontWeight: '800', color: colors.primaryDark, marginBottom: 2 },
 });

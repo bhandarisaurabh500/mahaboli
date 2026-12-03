@@ -3,10 +3,10 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EntryCard } from '../../components/EntryCard';
 import { Chip, Input } from '../../components/ui';
 import { useStore } from '../../lib/store';
-import { colors } from '../../lib/theme';
+import { colors, page } from '../../lib/theme';
 
 export default function Browse() {
-  const { entries } = useStore();
+  const { entries, loaded } = useStore();
   const [q, setQ] = useState('');
   const [dialect, setDialect] = useState<string | null>(null);
 
@@ -27,12 +27,15 @@ export default function Browse() {
     <FlatList
       data={results}
       keyExtractor={(e) => e.id}
-      contentContainerStyle={s.page}
+      contentContainerStyle={page}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View>
           <Input
-            placeholder="🔍 शब्द, अर्थ किंवा गाव शोधा…"
+            label="शोधा: शब्द, अर्थ किंवा गाव"
+            placeholder="शब्द, अर्थ किंवा गाव शोधा…"
+            clearButtonMode="while-editing"
+            returnKeyType="search"
             value={q}
             onChangeText={setQ}
             autoCorrect={false}
@@ -48,13 +51,19 @@ export default function Browse() {
               ))}
             </ScrollView>
           ) : null}
-          <Text style={s.count}>{results.length} नोंदी</Text>
+          <Text style={s.count} accessibilityLiveRegion="polite">
+            {results.length.toLocaleString('mr-IN')} नोंदी
+          </Text>
         </View>
       }
       renderItem={({ item }) => <EntryCard entry={item} />}
       ListEmptyComponent={
         <Text style={s.empty}>
-          {entries.length === 0 ? 'शब्दकोश अजून रिकामा आहे. "योगदान" मधून पहिली नोंद करा.' : 'काहीही सापडले नाही.'}
+          {!loaded
+            ? 'नोंदी लोड होत आहेत…'
+            : entries.length === 0
+              ? 'शब्दकोश अजून रिकामा आहे. "योगदान" मधून पहिली नोंद करा.'
+              : 'काहीही सापडले नाही. दुसरा शब्द किंवा "सर्व" बोली निवडून पहा.'}
         </Text>
       }
     />
@@ -62,8 +71,7 @@ export default function Browse() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  hint: { fontSize: 13, color: colors.muted, marginTop: 8, lineHeight: 19 },
-  count: { fontSize: 13, color: colors.muted, marginVertical: 8 },
-  empty: { textAlign: 'center', color: colors.muted, fontSize: 15, paddingVertical: 30 },
+  hint: { fontSize: 14, color: colors.muted, marginTop: 8, lineHeight: 21 },
+  count: { fontSize: 14, lineHeight: 21, color: colors.muted, marginVertical: 8 },
+  empty: { textAlign: 'center', color: colors.muted, fontSize: 16, lineHeight: 24, paddingVertical: 30 },
 });

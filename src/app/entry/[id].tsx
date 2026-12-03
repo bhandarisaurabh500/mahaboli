@@ -5,17 +5,17 @@ import { Button, Card } from '../../components/ui';
 import { typeLabel } from '../../lib/data';
 import { confirmAsk, notify } from '../../lib/notify';
 import { useStore } from '../../lib/store';
-import { colors, radius } from '../../lib/theme';
+import { colors, page, radius } from '../../lib/theme';
 
 export default function EntryDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { get, remove } = useStore();
+  const { get, remove, loaded } = useStore();
   const entry = get(id);
 
   if (!entry) {
     return (
-      <View style={s.page}>
-        <Text style={s.muted}>नोंद सापडली नाही.</Text>
+      <View style={page}>
+        <Text style={s.muted}>{loaded ? 'नोंद सापडली नाही.' : 'लोड होत आहे…'}</Text>
       </View>
     );
   }
@@ -34,13 +34,15 @@ export default function EntryDetail() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.page}>
+    <ScrollView contentContainerStyle={page}>
       <View style={s.tags}>
         <Text style={s.badge}>{entry.dialect}</Text>
         <Text style={s.type}>{typeLabel(entry.type)}</Text>
       </View>
 
-      <Text style={s.text}>{entry.text}</Text>
+      <Text style={s.text} accessibilityRole="header">
+        {entry.text}
+      </Text>
       {entry.audioUri ? (
         <View style={{ marginTop: 12 }}>
           <AudioPlayButton uri={entry.audioUri} />
@@ -59,7 +61,7 @@ export default function EntryDetail() {
         <Row label="दिनांक" value={new Date(entry.createdAt).toLocaleDateString('mr-IN')} last />
       </Card>
 
-      <Button title="नोंद हटवा" variant="danger" onPress={del} style={{ marginTop: 24 }} />
+      <Button title="नोंद हटवा" variant="dangerOutline" onPress={del} style={{ marginTop: 32 }} />
     </ScrollView>
   );
 }
@@ -75,8 +77,7 @@ function Row({ label, value, last }: { label: string; value?: string; last?: boo
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  muted: { color: colors.muted, fontSize: 15 },
+  muted: { color: colors.muted, fontSize: 16 },
   tags: { flexDirection: 'row', alignItems: 'center' },
   badge: {
     backgroundColor: colors.primarySoft,
@@ -87,10 +88,10 @@ const s = StyleSheet.create({
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
-  type: { marginLeft: 10, color: colors.muted },
+  type: { marginLeft: 10, fontSize: 15, color: colors.muted },
   text: { fontSize: 28, fontWeight: '800', color: colors.text, marginTop: 12, lineHeight: 40 },
   row: { paddingVertical: 10 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowL: { fontSize: 13, color: colors.muted, marginBottom: 3 },
-  rowV: { fontSize: 16, color: colors.text, lineHeight: 23 },
+  rowL: { fontSize: 14, lineHeight: 21, color: colors.muted, marginBottom: 3 },
+  rowV: { fontSize: 17, color: colors.text, lineHeight: 26 },
 });

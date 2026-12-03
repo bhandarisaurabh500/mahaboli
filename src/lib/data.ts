@@ -17,6 +17,9 @@ export const DIALECTS = [
   'कातकरी',
 ];
 
+/** Chip value meaning "my dialect is not in the list". */
+export const OTHER_DIALECT = 'इतर';
+
 export const REGIONS = [
   'विदर्भ',
   'मराठवाडा',
