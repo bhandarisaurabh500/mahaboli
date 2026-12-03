@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// महाबोली shared dictionary.
+// - Anyone can read APPROVED entries.
+// - A signed-in (anonymous) device can create its own entry, which always starts as "pending".
+// - Only the owner can delete their entry. Only a moderator (custom claim admin=true, or the
+//   Firebase console, which bypasses rules) can approve or edit.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function text(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function optText(d, key, max) {
+      return !(key in d) || text(d[key], 0, max);
+    }
+
+    function validNewEntry(id, d) {
+      return id.size() <= 40
+        && d.keys().hasAll(['uid', 'status', 'createdAt', 'type', 'dialect', 'text', 'meaning'])
+        && d.keys().hasOnly(['uid', 'status', 'createdAt', 'type', 'dialect', 'region', 'place', 'text',
+                             'meaning', 'english', 'example', 'contributor', 'age', 'audioUrl'])
+        && d.uid == request.auth.uid
+        && d.status == 'pending'
+        && d.createdAt == request.time
+        && d.type in ['word', 'phrase', 'sentence', 'song', 'story']
+        && text(d.dialect, 1, 60)
+        && text(d.text, 1, 4000)
+        && text(d.meaning, 1, 4000)
+        && optText(d, 'region', 40)
+        && optText(d, 'place', 120)
+        && optText(d, 'english', 1000)
+        && optText(d, 'example', 2000)
+        && optText(d, 'contributor', 80)
+        && (!('age' in d) || (d.age is string && d.age.matches('^[0-9०-९]{1,3}$')))
+        && (!('audioUrl' in d)
+            || (text(d.audioUrl, 1, 1000)
+                && d.audioUrl.matches('^https://firebasestorage\\.googleapis\\.com/.*')));
+    }
+
+    match /entries/{id} {
+      allow read: if resource.data.status == 'approved'
+        || (request.auth != null && resource.data.uid == request.auth.uid)
+        || isAdmin();
+
+      allow create: if request.auth != null && validNewEntry(id, request.resource.data);
+
+      allow update: if isAdmin();
+
+      allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

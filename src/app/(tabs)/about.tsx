@@ -14,7 +14,7 @@ const GOALS = [
 ];
 
 export default function About() {
-  const { entries } = useStore();
+  const { mine: entries, online } = useStore();
 
   const exportData = async () => {
     if (entries.length === 0) {
@@ -83,8 +83,11 @@ export default function About() {
       <SectionTitle>तुमचा डेटा</SectionTitle>
       <Card>
         <Text style={s.p}>
-          {Platform.OS === 'web' ? 'या ब्राउझरमध्ये' : 'या फोनवर'} {entries.length} नोंदी जतन आहेत. त्या फक्त इथेच
-          राहतात, कुठेही पाठवल्या जात नाहीत. सुरक्षित ठेवण्यासाठी JSON फाईल म्हणून निर्यात करा.
+          {Platform.OS === 'web' ? 'या ब्राउझरमध्ये' : 'या फोनवर'} {entries.length} तुमच्या नोंदी जतन आहेत.{' '}
+          {online
+            ? 'नवीन नोंदी तपासणीसाठी महाबोलीच्या ऑनलाइन शब्दकोशात पाठवल्या जातात. तपासणीनंतरच त्या सर्वांना दिसतात.'
+            : 'त्या फक्त इथेच राहतात, कुठेही पाठवल्या जात नाहीत.'}{' '}
+          स्वतःकडे प्रत ठेवण्यासाठी JSON फाईल म्हणून निर्यात करा.
         </Text>
         <Button title="नोंदी निर्यात करा" variant="outline" onPress={exportData} style={{ marginTop: 12 }} />
       </Card>

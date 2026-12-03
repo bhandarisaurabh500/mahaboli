@@ -33,7 +33,10 @@ const MISSING: Record<Field, string> = {
 };
 
 export default function Contribute() {
-  const { add, loaded, loadFailed } = useStore();
+  const { add, loaded, loadFailed, online } = useStore();
+  const consentText = online
+    ? 'मी दिलेली माहिती, नाव, वय व आवाज महाबोलीच्या सार्वजनिक शब्दकोशात दाखवण्यास संमती देतो/देते.'
+    : 'मी दिलेली माहिती व आवाज बोलींच्या जतनासाठी वापरण्यास संमती देतो/देते.';
   const [f, setF] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -265,13 +268,13 @@ export default function Contribute() {
               onPress={() => set('consent', !f.consent)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: f.consent }}
-              accessibilityLabel="मी दिलेली माहिती व आवाज बोलींच्या जतनासाठी वापरण्यास संमती देतो किंवा देते"
+              accessibilityLabel={consentText}
             >
               <View style={[s.box, f.consent && s.boxOn, errors.consent && !f.consent && s.boxInvalid]}>
                 {f.consent ? <Text style={s.tick}>✓</Text> : null}
               </View>
               <Text style={s.consentText}>
-                मी दिलेली माहिती व आवाज बोलींच्या जतनासाठी वापरण्यास संमती देतो/देते.
+                {consentText}
                 <Text style={{ color: colors.danger }}> *</Text>
               </Text>
             </Pressable>

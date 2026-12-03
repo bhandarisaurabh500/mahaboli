@@ -7,6 +7,12 @@ import { confirmAsk, notify } from '../../lib/notify';
 import { useStore } from '../../lib/store';
 import { colors, page, radius } from '../../lib/theme';
 
+const SYNC_TEXT = {
+  pending: 'ही नोंद इंटरनेट मिळताच सर्वांच्या शब्दकोशासाठी पाठवली जाईल.',
+  sent: 'ही नोंद पाठवली आहे. तपासणीनंतर ती सर्वांना दिसेल.',
+  failed: 'ही नोंद सर्वांच्या शब्दकोशात पाठवता आली नाही. ती या फोनवर सुरक्षित आहे.',
+} as const;
+
 export default function EntryDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { get, remove, loaded } = useStore();
@@ -61,7 +67,11 @@ export default function EntryDetail() {
         <Row label="दिनांक" value={new Date(entry.createdAt).toLocaleDateString('mr-IN')} last />
       </Card>
 
-      <Button title="नोंद हटवा" variant="dangerOutline" onPress={del} style={{ marginTop: 32 }} />
+      {entry.sync ? <Text style={s.sync}>{SYNC_TEXT[entry.sync]}</Text> : null}
+
+      {entry.community ? null : (
+        <Button title="नोंद हटवा" variant="dangerOutline" onPress={del} style={{ marginTop: 32 }} />
+      )}
     </ScrollView>
   );
 }
@@ -78,6 +88,7 @@ function Row({ label, value, last }: { label: string; value?: string; last?: boo
 
 const s = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 16 },
+  sync: { marginTop: 16, color: colors.muted, fontSize: 15, lineHeight: 23 },
   tags: { flexDirection: 'row', alignItems: 'center' },
   badge: {
     backgroundColor: colors.primarySoft,

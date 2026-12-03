@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Voice recordings. Each device may only write inside its own folder, only audio, max 5 MB.
+// Playback uses the download URL (it carries its own access token), so public listing/reading is off.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /audio/{uid}/{file} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && file.matches('^[A-Za-z0-9_-]{1,40}\\.(webm|m4a|aac)$')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('audio/.*');
+
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
