@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { AudioRecorderBox } from '../../components/audio';
 import { Button, Card, Chip, Input, Label } from '../../components/ui';
 import { DIALECTS, ENTRY_TYPES, REGIONS, type EntryType } from '../../lib/data';
-import { useStore } from '../../lib/store';
+import { saveErrorMessage, useStore } from '../../lib/store';
 import { colors } from '../../lib/theme';
 
 const EMPTY = {
@@ -61,8 +61,8 @@ export default function Contribute() {
       setF((p) => ({ ...EMPTY, dialect: p.dialect, otherDialect: p.otherDialect, region: p.region, place: p.place, contributor: p.contributor, age: p.age, consent: p.consent }));
       const view = await confirmAsk('धन्यवाद! 🙏', 'तुमची नोंद जतन झाली. ती आता पाहायची?', 'नोंद पहा', 'आणखी एक नोंद');
       if (view) router.push({ pathname: '/entry/[id]', params: { id: entry.id } });
-    } catch {
-      notify('त्रुटी', 'नोंद जतन करता आली नाही. पुन्हा प्रयत्न करा.');
+    } catch (e) {
+      notify('नोंद जतन झाली नाही', saveErrorMessage(e));
     } finally {
       setSaving(false);
     }

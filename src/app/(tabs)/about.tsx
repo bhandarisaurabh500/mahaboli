@@ -27,6 +27,7 @@ export default function About() {
         a.href = URL.createObjectURL(blob);
         a.download = 'mahaboli-nondi.json';
         a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         return;
       }
       const file = new File(Paths.cache, 'mahaboli-nondi.json');

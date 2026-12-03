@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AudioPlayButton } from '../../components/audio';
 import { Button, Card } from '../../components/ui';
 import { typeLabel } from '../../lib/data';
+import { confirmAsk, notify } from '../../lib/notify';
 import { useStore } from '../../lib/store';
 import { colors, radius } from '../../lib/theme';
 
@@ -19,20 +20,17 @@ export default function EntryDetail() {
     );
   }
 
-  const del = () => {
-    const doDelete = async () => {
+  const del = async () => {
+    const ok = await confirmAsk('नोंद हटवायची?', 'ही नोंद कायमची हटवली जाईल.', 'हटवा', 'रद्द', true);
+    if (!ok) return;
+    try {
       await remove(entry.id);
-      if (router.canGoBack()) router.back();
-      else router.replace('/browse');
-    };
-    if (Platform.OS === 'web') {
-      if (window.confirm('ही नोंद हटवायची?')) doDelete();
+    } catch {
+      notify('त्रुटी', 'नोंद हटवता आली नाही. पुन्हा प्रयत्न करा.');
       return;
     }
-    Alert.alert('नोंद हटवायची?', 'ही नोंद कायमची हटवली जाईल.', [
-      { text: 'रद्द', style: 'cancel' },
-      { text: 'हटवा', style: 'destructive', onPress: doDelete },
-    ]);
+    if (router.canGoBack()) router.back();
+    else router.replace('/browse');
   };
 
   return (

@@ -7,10 +7,12 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { notify as alertMsg, persistableAudioUri } from '../lib/notify';
 import { colors, radius } from '../lib/theme';
+
+const MAX_WEB_MS = 2 * 60 * 1000;
 
 function fmt(ms: number) {
   const t = Math.floor(ms / 1000);
@@ -21,6 +23,7 @@ export function AudioRecorderBox({ uri, onChange }: { uri?: string; onChange: (u
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
   const state = useAudioRecorderState(recorder, 250);
   const [busy, setBusy] = useState(false);
+  const stopping = useRef(false);
 
   const start = async () => {
     setBusy(true);
@@ -41,15 +44,34 @@ export function AudioRecorderBox({ uri, onChange }: { uri?: string; onChange: (u
   };
 
   const stop = async () => {
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false });
-    if (!recorder.uri) return onChange(undefined);
+    if (stopping.current) return;
+    stopping.current = true;
     try {
+      await recorder.stop();
+      setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      if (!recorder.uri) {
+        onChange(undefined);
+        alertMsg('त्रुटी', 'आवाज जतन झाला नाही. पुन्हा रेकॉर्ड करा.');
+        return;
+      }
       onChange(await persistableAudioUri(recorder.uri));
     } catch {
-      onChange(recorder.uri);
+      // On web a blob: URL would die on reload, so never keep it as a "saved" recording.
+      onChange(undefined);
+      alertMsg('त्रुटी', 'आवाज जतन झाला नाही. पुन्हा रेकॉर्ड करा.');
+    } finally {
+      stopping.current = false;
     }
   };
+
+  // Browser storage is small (~5 MB), so cap web recordings at 2 minutes.
+  useEffect(() => {
+    if (Platform.OS === 'web' && state.isRecording && state.durationMillis >= MAX_WEB_MS) {
+      stop();
+      alertMsg('२ मिनिटे पूर्ण', 'वेबवर एका नोंदीसाठी जास्तीत जास्त २ मिनिटांचा आवाज जतन होतो.');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.isRecording, state.durationMillis]);
 
   if (state.isRecording) {
     return (
